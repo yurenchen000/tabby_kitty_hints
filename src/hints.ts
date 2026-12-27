@@ -19,8 +19,9 @@ const SELKEYS_BASE = '1234567890abcdefghijklmnopqrstuvwxyz'
 export const SELKEYS = SELKEYS_BASE.split('').filter(c => !HOTKEYS.includes(c)).join('')
 
 const PATTERNS: Record<HintKind, RegExp> = {
-    p: /(~?[\w/._-]+\/[\w/._-]+)/g,
-    n: /([\w/._-]+?:\d+)/g,
+    // \p{L}\p{N} so CJK (and other non-latin) path components don't truncate the match
+    p: /(~?[\p{L}\p{N}/._-]+\/[\p{L}\p{N}/._-]+)/gu,
+    n: /([\p{L}\p{N}/._-]+?:\d+)/gu,
     l: /^[ \f\t]*(.*\S.*)[ \f\t]*$/gm,
     w: /([\w.-]{4,})/g,
     h: /\b([0-9a-fA-F]{6,})\b/g,
