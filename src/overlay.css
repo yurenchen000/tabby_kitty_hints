@@ -22,6 +22,16 @@
     overflow: hidden;
 }
 
+.kitty-hints-overlay .kh-match {
+    color: #7fd7a4;
+    background: rgba(92, 214, 50, 0.12);
+}
+
+.kitty-hints-overlay .kh-hl {
+    color: #ffd75f;
+    background: rgba(255, 215, 95, 0.18);
+}
+
 .kitty-hints-overlay .kh-badge {
     position: absolute;
     padding: 0 2px;

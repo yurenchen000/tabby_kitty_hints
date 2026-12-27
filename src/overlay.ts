@@ -124,8 +124,19 @@ export class HintsOverlay {
         this.result.lines.forEach((text, i) => {
             const lineEl = document.createElement('div')
             lineEl.className = 'kh-line'
-            lineEl.appendChild(document.createTextNode(text || ' '))
-            for (const m of byLine.get(i) ?? []) {
+            const lineMatches = (byLine.get(i) ?? []).slice().sort((a, b) => a.col - b.col)
+            let cursor = 0
+            for (const m of lineMatches) {
+                const end = Math.min(m.col + m.text.length, text.length)
+                if (m.col > cursor) {
+                    lineEl.appendChild(document.createTextNode(text.slice(cursor, m.col)))
+                }
+                const seg = document.createElement('span')
+                seg.className = this.highlighted === m.key ? 'kh-match kh-hl' : 'kh-match'
+                seg.textContent = text.slice(m.col, end)
+                lineEl.appendChild(seg)
+                cursor = end
+
                 const badge = document.createElement('span')
                 badge.className = 'kh-badge'
                 if (this.highlighted) {
@@ -133,9 +144,10 @@ export class HintsOverlay {
                 }
                 badge.textContent = m.key
                 badge.style.left = `${m.col * charWidth + fontSize / 4}px`
-                badge.style.top = `calc(${i}em + ${fontSize / 4}px)`
+                badge.style.top = '1px'
                 lineEl.appendChild(badge)
             }
+            lineEl.appendChild(document.createTextNode(text.slice(cursor) || (lineMatches.length ? '' : ' ')))
             screen.appendChild(lineEl)
         })
         this.overlay.appendChild(screen)
