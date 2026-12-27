@@ -2,6 +2,8 @@ import { Terminal as XTermTerminal } from '@xterm/xterm'
 import { HintKind, HintResult, HOTKEYS, SELKEYS, generateHints } from './hints'
 import OVERLAY_CSS from 'overlay.css'
 
+const BADGE_PAD = 2
+
 const KIND_LABELS: [HintKind, string][] = [
     ['h', 'ex'],
     ['d', 'ec'],
@@ -211,7 +213,10 @@ export class HintsOverlay {
                     badge.classList.add(m.key === this.highlighted ? 'kh-active' : 'kh-faded')
                 }
                 badge.textContent = m.key
-                badge.style.left = `${visualCol(text, m.col) * charWidth}px`
+                // symmetric padding, box shifted left by it so the glyph itself
+                // stays left-aligned with the match's first character
+                badge.style.padding = `0 ${BADGE_PAD}px`
+                badge.style.left = `${visualCol(text, m.col) * charWidth - BADGE_PAD}px`
                 badge.style.top = `${Math.max(0, Math.round((cellHeight - fontSize) / 2))}px`
                 lineEl.appendChild(badge)
             }
