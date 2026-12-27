@@ -1,0 +1,71 @@
+.kitty-hints-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    background: #1a1a1a;
+    overflow: hidden;
+}
+
+.kitty-hints-overlay .kh-screen {
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: #808080;
+    line-height: 1em;
+}
+
+.kitty-hints-overlay .kh-line {
+    position: relative;
+    white-space: pre;
+    height: 1em;
+    overflow: hidden;
+}
+
+.kitty-hints-overlay .kh-badge {
+    position: absolute;
+    padding: 0 2px;
+    font-size: 0.8em;
+    font-weight: bold;
+    line-height: 1;
+    color: #000;
+    background: #5cd632;
+    border-radius: 2px;
+}
+
+.kitty-hints-overlay .kh-badge.kh-active {
+    background: #ffd75f;
+}
+
+.kitty-hints-overlay .kh-badge.kh-faded {
+    background: #2e7d32;
+}
+
+.kitty-hints-overlay .kh-tips {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 10px;
+    font: 12px sans-serif;
+    color: #808080;
+    background: #111;
+}
+
+.kitty-hints-overlay .kh-tip b {
+    display: inline-block;
+    margin-right: 2px;
+    padding: 0 4px;
+    color: #fff;
+    background: #2e7d32;
+    border-radius: 2px;
+}
+
+.kitty-hints-overlay .kh-tip-active {
+    color: #ffd75f;
+}
+
+.kitty-hints-overlay .kh-tip-active b {
+    background: #5cd632;
+    color: #000;
+}
