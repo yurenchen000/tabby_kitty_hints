@@ -137,17 +137,19 @@ export class HintsOverlay {
 
         const fontSize = this.xterm.options.fontSize ?? 14
         const fontFamily = this.xterm.options.fontFamily ?? 'monospace'
-        const naturalWidth = this.measureCharWidth(fontSize, fontFamily)
-        const charWidth = this.measureCellWidth(fontSize, fontFamily, naturalWidth)
+        const narrowWidth = this.measureCharWidth('0', fontSize, fontFamily)
+        const wideWidth = this.measureCharWidth('中', fontSize, fontFamily)
+        const charWidth = this.measureCellWidth(fontSize, fontFamily, narrowWidth)
         const cellHeight = this.measureCellHeight(fontSize)
+        // xterm floors its measured char width into the cell grid, so natural glyph
+        // advance drifts; absorb the difference per width class via letter-spacing
+        const lsNarrow = charWidth - narrowWidth
+        const lsWide = 2 * charWidth - wideWidth
 
         const screen = document.createElement('div')
         screen.className = 'kh-screen'
         screen.style.fontSize = `${fontSize}px`
         screen.style.fontFamily = fontFamily
-        // xterm floors its measured char width into the cell grid, so natural glyph
-        // advance drifts wide; absorb the difference into letter-spacing
-        screen.style.letterSpacing = `${charWidth - naturalWidth}px`
         screen.style.lineHeight = `${cellHeight}px`
         this.alignToTerminal(screen)
 
@@ -165,17 +167,36 @@ export class HintsOverlay {
             lineEl.style.height = `${cellHeight}px`
             lineEl.style.lineHeight = `${cellHeight}px`
             const lineMatches = (byLine.get(i) ?? []).slice().sort((a, b) => a.col - b.col)
-            // runs are absolutely positioned at their cell-grid x so a wide-char
-            // run whose natural width is not exactly 2 cells cannot shift later runs
+            // runs are absolutely positioned at their cell-grid x and split into
+            // narrow/wide segments, each letter-spaced onto its exact cell span
             const put = (s: string, start: number, cls: string) => {
                 if (!s) {
                     return
                 }
-                const span = document.createElement('span')
-                span.className = cls
-                span.textContent = s
-                span.style.left = `${visualCol(text, start) * charWidth}px`
-                lineEl.appendChild(span)
+                const emit = (seg: string, col: number, wide: boolean) => {
+                    const span = document.createElement('span')
+                    span.className = cls
+                    span.textContent = seg
+                    span.style.left = `${visualCol(text, col) * charWidth}px`
+                    span.style.letterSpacing = `${wide ? lsWide : lsNarrow}px`
+                    lineEl.appendChild(span)
+                }
+                let unit = 0
+                let col = start
+                let pending = 0
+                let segWide = isWide(s.codePointAt(0)!)
+                for (const ch of s) {
+                    const w = isWide(ch.codePointAt(0)!)
+                    if (w !== segWide) {
+                        emit(s.slice(unit, unit + pending), col, segWide)
+                        unit += pending
+                        col += pending
+                        pending = 0
+                        segWide = w
+                    }
+                    pending += ch.length
+                }
+                emit(s.slice(unit), col, segWide)
             }
             let cursor = 0
             for (const m of lineMatches) {
@@ -230,9 +251,9 @@ export class HintsOverlay {
         document.head.appendChild(style)
     }
 
-    private measureCharWidth (fontSize: number, fontFamily: string): number {
+    private measureCharWidth (sample: string, fontSize: number, fontFamily: string): number {
         const probe = document.createElement('span')
-        probe.textContent = '0'.repeat(100)
+        probe.textContent = sample.repeat(100)
         probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:${fontSize}px;font-family:${fontFamily};`
         document.body.appendChild(probe)
         const w = probe.getBoundingClientRect().width / 100
