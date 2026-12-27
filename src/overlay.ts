@@ -83,6 +83,7 @@ export class HintsOverlay {
 
         this.overlay = document.createElement('div')
         this.overlay.className = 'kitty-hints-overlay'
+        this.overlay.style.background = this.terminalBackground()
         this.injectStyles()
         this.host.appendChild(this.overlay)
         this.render()
@@ -136,15 +137,17 @@ export class HintsOverlay {
 
         const fontSize = this.xterm.options.fontSize ?? 14
         const fontFamily = this.xterm.options.fontFamily ?? 'monospace'
-        const letterSpacing = this.xterm.options.letterSpacing ?? 0
-        const charWidth = this.measureCharWidth(fontSize, fontFamily) + letterSpacing
+        const naturalWidth = this.measureCharWidth(fontSize, fontFamily)
+        const charWidth = this.measureCellWidth(fontSize, fontFamily, naturalWidth)
         const cellHeight = this.measureCellHeight(fontSize)
 
         const screen = document.createElement('div')
         screen.className = 'kh-screen'
         screen.style.fontSize = `${fontSize}px`
         screen.style.fontFamily = fontFamily
-        screen.style.letterSpacing = `${letterSpacing}px`
+        // xterm floors its measured char width into the cell grid, so natural glyph
+        // advance drifts wide; absorb the difference into letter-spacing
+        screen.style.letterSpacing = `${charWidth - naturalWidth}px`
         screen.style.lineHeight = `${cellHeight}px`
         this.alignToTerminal(screen)
 
@@ -162,16 +165,23 @@ export class HintsOverlay {
             lineEl.style.height = `${cellHeight}px`
             lineEl.style.lineHeight = `${cellHeight}px`
             const lineMatches = (byLine.get(i) ?? []).slice().sort((a, b) => a.col - b.col)
+            // runs are absolutely positioned at their cell-grid x so a wide-char
+            // run whose natural width is not exactly 2 cells cannot shift later runs
+            const put = (s: string, start: number, cls: string) => {
+                if (!s) {
+                    return
+                }
+                const span = document.createElement('span')
+                span.className = cls
+                span.textContent = s
+                span.style.left = `${visualCol(text, start) * charWidth}px`
+                lineEl.appendChild(span)
+            }
             let cursor = 0
             for (const m of lineMatches) {
                 const end = Math.min(m.col + m.text.length, text.length)
-                if (m.col > cursor) {
-                    lineEl.appendChild(document.createTextNode(text.slice(cursor, m.col)))
-                }
-                const seg = document.createElement('span')
-                seg.className = this.highlighted === m.key ? 'kh-match kh-hl' : 'kh-match'
-                seg.textContent = text.slice(m.col, end)
-                lineEl.appendChild(seg)
+                put(text.slice(cursor, m.col), cursor, 'kh-run')
+                put(text.slice(m.col, end), m.col, this.highlighted === m.key ? 'kh-match kh-hl' : 'kh-match')
                 cursor = end
 
                 const badge = document.createElement('span')
@@ -184,7 +194,7 @@ export class HintsOverlay {
                 badge.style.top = `${Math.max(0, Math.round((cellHeight - fontSize * 0.8) / 2))}px`
                 lineEl.appendChild(badge)
             }
-            lineEl.appendChild(document.createTextNode(text.slice(cursor) || (lineMatches.length ? '' : ' ')))
+            put(text.slice(cursor), cursor, 'kh-run')
             screen.appendChild(lineEl)
         })
         this.overlay.appendChild(screen)
@@ -230,6 +240,15 @@ export class HintsOverlay {
         return w
     }
 
+    private measureCellWidth (fontSize: number, fontFamily: string, naturalWidth: number): number {
+        const x = this.xterm as any
+        const w = (x._renderService?.dimensions ?? x._core?._renderService?.dimensions)?.css?.cell?.width
+        if (w > 0) {
+            return w
+        }
+        return naturalWidth + (this.xterm.options.letterSpacing ?? 0)
+    }
+
     private measureCellHeight (fontSize: number): number {
         const x = this.xterm as any
         const dims = x._renderService?.dimensions ?? x._core?._renderService?.dimensions
@@ -243,6 +262,18 @@ export class HintsOverlay {
             return rh
         }
         return Math.round(fontSize * 1.2 * (this.xterm.options.lineHeight ?? 1))
+    }
+
+    private terminalBackground (): string {
+        let el: HTMLElement | null = this.xterm.element
+        while (el) {
+            const bg = getComputedStyle(el).backgroundColor
+            if (bg && bg !== 'transparent' && !/, 0\)$/.test(bg)) {
+                return bg
+            }
+            el = el.parentElement
+        }
+        return '#1a1a1a'
     }
 
     private alignToTerminal (screen: HTMLElement): void {
