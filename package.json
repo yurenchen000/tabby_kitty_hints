@@ -2,6 +2,7 @@
   "name": "tabby-kitty-hints",
   "version": "1.0.0",
   "description": "Kitty-hints style keyboard-driven text picking for Tabby terminal (port of terminator-hints-plugin)",
+  "homepage": "https://github.com/yurenchen000/tabby_kitty_hints",
   "keywords": [
     "tabby-plugin"
   ],
