@@ -64,6 +64,18 @@ plugin folder.
   overlay, kind switching, highlight, hesitate choice and typing the picked
   text into the shell all work, including inside split panes.
 
+## Design docs
+
+Implementation notes, problems hit and iteration history, one topic per file:
+
+- [docs/000-overview.md](docs/000-overview.md) — feature overview and code map
+- [docs/001-plugin-packaging.md](docs/001-plugin-packaging.md) — plugin packaging, discovery and build pitfalls
+- [docs/002-hotkey-and-takeover.md](docs/002-hotkey-and-takeover.md) — hotkey trigger and keyboard takeover
+- [docs/003-hint-matching.md](docs/003-hint-matching.md) — matching and selection semantics (incl. CJK truncation)
+- [docs/004-overlay-metrics.md](docs/004-overlay-metrics.md) — pixel-aligning the overlay with the terminal
+- [docs/005-hint-badges.md](docs/005-hint-badges.md) — badge visual iterations
+- [docs/006-test-harness.md](docs/006-test-harness.md) — isolated test instance and CDP measurement
+
 ## License
 
 GPLv2 (same as the original terminator plugin)
