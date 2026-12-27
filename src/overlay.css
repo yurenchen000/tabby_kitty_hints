@@ -40,12 +40,12 @@
 
 .kitty-hints-overlay .kh-badge {
     position: absolute;
-    padding: 0 2px;
-    font-size: 0.8em;
+    padding: 0 3px 0 0;
+    font-size: 1em;
     font-weight: bold;
     line-height: 1;
     color: #000;
-    background: #5cd632;
+    background: #ff8700;
     border-radius: 2px;
 }
 
@@ -54,7 +54,8 @@
 }
 
 .kitty-hints-overlay .kh-badge.kh-faded {
-    background: #2e7d32;
+    background: #3a3a3a;
+    color: #8a8a8a;
 }
 
 .kitty-hints-overlay .kh-tips {

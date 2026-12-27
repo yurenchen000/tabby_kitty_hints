@@ -211,8 +211,8 @@ export class HintsOverlay {
                     badge.classList.add(m.key === this.highlighted ? 'kh-active' : 'kh-faded')
                 }
                 badge.textContent = m.key
-                badge.style.left = `${visualCol(text, m.col) * charWidth + fontSize / 4}px`
-                badge.style.top = `${Math.max(0, Math.round((cellHeight - fontSize * 0.8) / 2))}px`
+                badge.style.left = `${visualCol(text, m.col) * charWidth}px`
+                badge.style.top = `${Math.max(0, Math.round((cellHeight - fontSize) / 2))}px`
                 lineEl.appendChild(badge)
             }
             put(text.slice(cursor), cursor, 'kh-run')
