@@ -22,6 +22,36 @@ function getHostElement (tab: TabLike): HTMLElement | null {
     return (tab as any).content?.nativeElement ?? null
 }
 
+// xterm renders full-width (CJK) code points as two cells, so a match's visual
+// column is the sum of cell widths before it, not its character offset
+function isWide (cp: number): boolean {
+    return (cp >= 0x1100 && cp <= 0x115F) ||
+        (cp >= 0x2E80 && cp <= 0xA4CF) ||
+        (cp >= 0xA960 && cp <= 0xA97F) ||
+        (cp >= 0xAC00 && cp <= 0xD7A3) ||
+        (cp >= 0xF900 && cp <= 0xFAFF) ||
+        (cp >= 0xFE10 && cp <= 0xFE19) ||
+        (cp >= 0xFE30 && cp <= 0xFE6F) ||
+        (cp >= 0xFF00 && cp <= 0xFF60) ||
+        (cp >= 0xFFE0 && cp <= 0xFFE6) ||
+        (cp >= 0x1F300 && cp <= 0x1F64F) ||
+        (cp >= 0x1F900 && cp <= 0x1F9FF) ||
+        (cp >= 0x20000 && cp <= 0x3FFFD)
+}
+
+function visualCol (text: string, col: number): number {
+    let units = 0
+    let cells = 0
+    for (const ch of text) {
+        if (units >= col) {
+            break
+        }
+        units += ch.length
+        cells += isWide(ch.codePointAt(0)!) ? 2 : 1
+    }
+    return cells
+}
+
 export class HintsOverlay {
     private host: HTMLElement | null = null
     private overlay: HTMLElement | null = null
@@ -106,12 +136,17 @@ export class HintsOverlay {
 
         const fontSize = this.xterm.options.fontSize ?? 14
         const fontFamily = this.xterm.options.fontFamily ?? 'monospace'
-        const charWidth = this.measureCharWidth(fontSize, fontFamily)
+        const letterSpacing = this.xterm.options.letterSpacing ?? 0
+        const charWidth = this.measureCharWidth(fontSize, fontFamily) + letterSpacing
+        const cellHeight = this.measureCellHeight(fontSize)
 
         const screen = document.createElement('div')
         screen.className = 'kh-screen'
         screen.style.fontSize = `${fontSize}px`
         screen.style.fontFamily = fontFamily
+        screen.style.letterSpacing = `${letterSpacing}px`
+        screen.style.lineHeight = `${cellHeight}px`
+        this.alignToTerminal(screen)
 
         const byLine = new Map<number, typeof this.result.matches>()
         for (const m of this.result.matches) {
@@ -124,6 +159,8 @@ export class HintsOverlay {
         this.result.lines.forEach((text, i) => {
             const lineEl = document.createElement('div')
             lineEl.className = 'kh-line'
+            lineEl.style.height = `${cellHeight}px`
+            lineEl.style.lineHeight = `${cellHeight}px`
             const lineMatches = (byLine.get(i) ?? []).slice().sort((a, b) => a.col - b.col)
             let cursor = 0
             for (const m of lineMatches) {
@@ -143,8 +180,8 @@ export class HintsOverlay {
                     badge.classList.add(m.key === this.highlighted ? 'kh-active' : 'kh-faded')
                 }
                 badge.textContent = m.key
-                badge.style.left = `${m.col * charWidth + fontSize / 4}px`
-                badge.style.top = '1px'
+                badge.style.left = `${visualCol(text, m.col) * charWidth + fontSize / 4}px`
+                badge.style.top = `${Math.max(0, Math.round((cellHeight - fontSize * 0.8) / 2))}px`
                 lineEl.appendChild(badge)
             }
             lineEl.appendChild(document.createTextNode(text.slice(cursor) || (lineMatches.length ? '' : ' ')))
@@ -191,6 +228,35 @@ export class HintsOverlay {
         const w = probe.getBoundingClientRect().width / 100
         probe.remove()
         return w
+    }
+
+    private measureCellHeight (fontSize: number): number {
+        const x = this.xterm as any
+        const dims = x._renderService?.dimensions ?? x._core?._renderService?.dimensions
+        const h = dims?.css?.cell?.height
+        if (h > 0) {
+            return h
+        }
+        const row = this.xterm.element?.querySelector('.xterm-rows > div') as HTMLElement | null
+        const rh = row?.getBoundingClientRect().height
+        if (rh && rh > 0) {
+            return rh
+        }
+        return Math.round(fontSize * 1.2 * (this.xterm.options.lineHeight ?? 1))
+    }
+
+    private alignToTerminal (screen: HTMLElement): void {
+        if (!this.host) {
+            return
+        }
+        const rows = this.xterm.element?.querySelector('.xterm-screen') as HTMLElement | null
+        if (!rows) {
+            return
+        }
+        const hostRect = this.host.getBoundingClientRect()
+        const rowsRect = rows.getBoundingClientRect()
+        screen.style.paddingTop = `${Math.round(rowsRect.top - hostRect.top)}px`
+        screen.style.paddingLeft = `${Math.round(rowsRect.left - hostRect.left)}px`
     }
 
     private onKeyDown (e: KeyboardEvent): void {
